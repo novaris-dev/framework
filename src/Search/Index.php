@@ -105,8 +105,16 @@ class Index
 				] );
 
 			foreach ( $entries as $entry ) {
-				if ( $entry->isPublic() && $entry->url() ) {
-					$records[] = $this->record( $entry );
+				if ( ! $entry->isPublic() || ! $entry->url() ) {
+					continue;
+				}
+
+				// Hooks can change a record, or return `null` to leave the
+				// entry out of the index.
+				$record = apply_filters( 'search.entry', $this->record( $entry ), $entry );
+
+				if ( is_array( $record ) ) {
+					$records[] = $record;
 				}
 			}
 		}

@@ -100,6 +100,8 @@ class Exporter
 
 		$this->prepareDirectory();
 
+		do_action( 'export.before', $this );
+
 		// Work out the feed and sitemap files first, so every exported page
 		// links to them.
 		$this->files = $this->xmlFiles();
@@ -164,6 +166,19 @@ class Exporter
 			$this->exportFile( 'search.json' );
 		}
 
+		// Export any other paths that hooks ask for, such as a page with no
+		// route of its own. A path with a file extension, such as
+		// `/feed.json`, is written as that file.
+		foreach ( (array) apply_filters( 'export.paths', [], $this ) as $extra ) {
+			$extra = '/' . ltrim( (string) $extra, '/' );
+
+			if ( pathinfo( $extra, PATHINFO_EXTENSION ) ) {
+				$this->exportFile( ltrim( $extra, '/' ) );
+			} else {
+				$this->exportPath( $extra );
+			}
+		}
+
 		// Export feeds and sitemaps as `.xml` files.
 		foreach ( $this->files as $route => $file ) {
 			$this->exportFile( $route, $file );
@@ -188,7 +203,19 @@ class Exporter
 
 		$this->writeManifest();
 
+		do_action( 'export.after', $this->exported, $this );
+
 		return $this->exported;
+	}
+
+	/**
+	 * Returns the folder the export writes to.
+	 *
+	 * @since 1.1.10
+	 */
+	public function path(): string
+	{
+		return $this->path;
 	}
 
 	/**
