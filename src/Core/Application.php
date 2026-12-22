@@ -18,6 +18,7 @@ namespace Novaris\Core;
 use Novaris\Contracts\Core\Application as ApplicationContract;
 use Novaris\Contracts\Bootable;
 use Novaris\Core\{Proxies, Schemas};
+use Novaris\Hooks\Hooks;
 use Novaris\Messenger\Message;
 use Novaris\Theme\{Installer, Metadata, Name, ThemeServiceProvider};
 use Novaris\Tools\Str;
@@ -68,6 +69,57 @@ class Application extends Container implements ApplicationContract, Bootable
 		$this->registerProxies();
 		$this->loadTheme();
 		$this->bootProviders();
+		$this->loadHooks();
+
+		$this['hooks']->action( 'app.booted', $this );
+	}
+
+	/**
+	 * Returns the `config/hooks.php` files to load, in order: the parent
+	 * theme's, the theme's, then the site's. Each one is loaded once, so a
+	 * theme developed as its own site (`app.private`) loads its file once.
+	 *
+	 * @since 1.1.10
+	 * @return list<string>
+	 */
+	public function hooksFiles(): array
+	{
+		$files = [];
+
+		if ( ! $this['config']->get( 'app.private', false ) ) {
+			if ( $parent = $this->parentThemePath() ) {
+				$files[] = Str::appendPath( $parent, 'config/hooks.php' );
+			}
+
+			$files[] = $this->themePath( 'config/hooks.php' );
+		}
+
+		$files[] = Str::appendPath( $this['path.config'], 'hooks.php' );
+
+		$found = [];
+
+		foreach ( $files as $file ) {
+			if ( is_file( $file ) && ( $real = realpath( $file ) ) && ! in_array( $real, $found, true ) ) {
+				$found[] = $real;
+			}
+		}
+
+		return $found;
+	}
+
+	/**
+	 * Loads the theme and site `config/hooks.php` files, where hooks are
+	 * added. Each file runs in its own scope.
+	 *
+	 * @since 1.1.10
+	 */
+	protected function loadHooks(): void
+	{
+		foreach ( $this->hooksFiles() as $file ) {
+			( static function ( string $__file ): void {
+				require $__file;
+			} )( $file );
+		}
 	}
 
 	/**
@@ -248,6 +300,10 @@ class Application extends Container implements ApplicationContract, Bootable
 
 		// Add the version for the framework.
 		$this->instance( 'version', static::VERSION );
+
+		// Add the actions and filters registry. It comes first, so even
+		// config files can add hooks.
+		$this->instance( 'hooks', new Hooks() );
 
 		// Check whether an environment file exists.
 		$has_env_file =

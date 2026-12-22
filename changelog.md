@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Hooks: actions and filters with the same functions as ClassicPress, such
+  as `add_filter()`, `apply_filters()`, `add_action()` and `do_action()`.
+  Themes and sites add them in an optional `config/hooks.php` file, which
+  Novaris loads after booting: the parent theme's, the theme's, then the
+  site's. Editing one clears the full-page cache.
+- Built-in hooks: `app.booted`, `response`, `entry.content`, `post.class`,
+  `search.entry`, `export.before`, `export.paths` and `export.after`. The
+  readme lists what each one passes.
+- `Application::hooksFiles()` and `Exporter::path()`.
+
 ## [1.1.9] - 11.10.2026
 
 ### Fixed

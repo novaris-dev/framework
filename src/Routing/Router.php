@@ -94,6 +94,23 @@ class Router implements RoutingRouter
 	 */
 	public function response(): Response
 	{
+		$response = $this->buildResponse();
+
+		// Let hooks change the response, such as adding a header. This
+		// runs on cached pages too, so it isn't cached itself.
+		$filtered = apply_filters( 'response', $response, $this->request() );
+
+		return $filtered instanceof Response ? $filtered : $response;
+	}
+
+	/**
+	 * Builds the response for the current request, from the cache when the
+	 * full-page cache has it.
+	 *
+	 * @since 1.1.10
+	 */
+	protected function buildResponse(): Response
+	{
 		// Media files are normally served by the web server. When the user
 		// folder lives somewhere else (see `NOVARIS_USER_PATH`), the web
 		// server can't find them under `/user/media`, so serve them here.

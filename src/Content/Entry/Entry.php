@@ -136,7 +136,7 @@ abstract class Entry implements ContentEntry
 	 */
 	public function content(): string
 	{
-		return $this->content;
+		return (string) apply_filters( 'entry.content', $this->content, $this );
 	}
 
 	/**

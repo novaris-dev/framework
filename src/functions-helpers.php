@@ -259,6 +259,8 @@ if ( ! function_exists( 'post_class' ) ) {
 
 		$classes[] = 'entry';
 
+		$classes = (array) apply_filters( 'post.class', $classes, $entry );
+
 		return implode( ' ', array_unique( $classes ) );
 	}
 }
