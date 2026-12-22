@@ -69,32 +69,32 @@ class Application extends Container implements ApplicationContract, Bootable
 		$this->registerProxies();
 		$this->loadTheme();
 		$this->bootProviders();
-		$this->loadFunctions();
+		$this->loadHooks();
 
 		$this['hooks']->action( 'app.booted', $this );
 	}
 
 	/**
-	 * Returns the `functions.php` files to load, in order: the parent
+	 * Returns the `config/hooks.php` files to load, in order: the parent
 	 * theme's, the theme's, then the site's. Each one is loaded once, so a
 	 * theme developed as its own site (`app.private`) loads its file once.
 	 *
 	 * @since 1.1.10
 	 * @return list<string>
 	 */
-	public function functionsFiles(): array
+	public function hooksFiles(): array
 	{
 		$files = [];
 
 		if ( ! $this['config']->get( 'app.private', false ) ) {
 			if ( $parent = $this->parentThemePath() ) {
-				$files[] = Str::appendPath( $parent, 'functions.php' );
+				$files[] = Str::appendPath( $parent, 'config/hooks.php' );
 			}
 
-			$files[] = $this->themePath( 'functions.php' );
+			$files[] = $this->themePath( 'config/hooks.php' );
 		}
 
-		$files[] = $this->path( append: 'functions.php' );
+		$files[] = Str::appendPath( $this['path.config'], 'hooks.php' );
 
 		$found = [];
 
@@ -108,14 +108,14 @@ class Application extends Container implements ApplicationContract, Bootable
 	}
 
 	/**
-	 * Loads the theme and site `functions.php` files, where hooks are
+	 * Loads the theme and site `config/hooks.php` files, where hooks are
 	 * added. Each file runs in its own scope.
 	 *
 	 * @since 1.1.10
 	 */
-	protected function loadFunctions(): void
+	protected function loadHooks(): void
 	{
-		foreach ( $this->functionsFiles() as $file ) {
+		foreach ( $this->hooksFiles() as $file ) {
 			( static function ( string $__file ): void {
 				require $__file;
 			} )( $file );

@@ -355,11 +355,6 @@ class Router implements RoutingRouter
 			$time = max( $time, (int) filemtime( $path ) );
 		}
 
-		// Hooks in `functions.php` can change pages, such as their content.
-		foreach ( app()->functionsFiles() as $file ) {
-			$time = max( $time, (int) filemtime( $file ) );
-		}
-
 		if ( $interval > 0 ) {
 			$store->put( '.last-modified', $time, $interval );
 		}

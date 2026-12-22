@@ -180,7 +180,7 @@ Hooks let a theme or site add to the framework without changing it, with actions
 - An **action** runs your code at a moment, such as after an export.
 - A **filter** passes a value through your code, which returns it, changed or not.
 
-Add them in a `functions.php` file. Novaris loads the parent theme's, then the theme's, then the site's (in the site's root folder), after everything else has booted:
+Add them in a `config/hooks.php` file. Novaris loads the parent theme's, then the theme's, then the site's, after everything else has booted. The file is optional, and themes already include their `config` folder in their package:
 
 ```php
 <?php
@@ -195,13 +195,13 @@ add_action( 'export.after', function ( $exported, $exporter ) {
 
 The functions are `add_action()`, `add_filter()`, `remove_action()`, `remove_filter()`, `has_action()`, `has_filter()`, `do_action()`, `apply_filters()`, `did_action()` and `current_hook()`. A priority, the third argument (default 10), sets the order: lower numbers run first. Your callback gets every argument the hook passes, up to as many as it accepts. Built-in PHP functions such as `trim` get only the first.
 
-Use closures, or check `function_exists()` before declaring a named function, since a file can be loaded more than once in one process, such as in tests. Editing a `functions.php` file clears the full-page cache, like editing a template.
+Use closures, or check `function_exists()` before declaring a named function, since a file can be loaded more than once in one process, such as in tests. Editing a `config/hooks.php` file clears the full-page cache, like any other config file.
 
 ### Built-in hooks
 
 | Hook | Type | Arguments | Runs |
 |------|------|-----------|------|
-| `app.booted` | action | `$app` | After the application boots and the `functions.php` files load |
+| `app.booted` | action | `$app` | After the application boots and the `config/hooks.php` files load |
 | `response` | filter | `$response`, `$request` | On every response before it's sent, cached pages included. Return the Symfony `Response` |
 | `entry.content` | filter | `$html`, `$entry` | When an entry's content is read, so it changes the page, excerpts, feeds and search |
 | `post.class` | filter | `$classes`, `$entry` | In `post_class()`, with the array of classes |

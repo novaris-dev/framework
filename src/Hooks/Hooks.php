@@ -17,8 +17,8 @@
  * functions, such as `trim`, only get the first argument, since many take
  * optional ones that mean something else.
  *
- * Themes and sites register callbacks in a `functions.php` file, which the
- * application loads when it boots. See the readme for the built-in hooks.
+ * Themes and sites register callbacks in a `config/hooks.php` file, which
+ * the application loads when it boots. See the readme for the built-in hooks.
  *
  * @package   Novaris
  * @author    Benjamin Lu <benlumia007@gmail.com>

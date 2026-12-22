@@ -2,7 +2,7 @@
 /**
  * Hook tests.
  *
- * Actions and filters, the `functions.php` files that add them, and the
+ * Actions and filters, the `config/hooks.php` files that add them, and the
  * hooks the framework runs.
  *
  * @package   Novaris
@@ -139,16 +139,16 @@ class HooksTest extends TestCase
 		$this->assertFalse( has_filter( 'greeting' ) );
 	}
 
-	public function testThemeAndSiteFunctionsFilesAreLoadedInOrder(): void
+	public function testThemeAndSiteHooksFilesAreLoadedInOrder(): void
 	{
 		$add = fn( string $name ) => "<?php\nadd_filter( 'order', fn( \$list ) => [ ...\$list, '{$name}' ] );\n";
 
 		$site = $this->makeSite( [
 			'themes/child/theme.json'    => '{ "name": "Child", "slug": "child", "version": "1.0.0", "parent": "base" }',
-			'themes/child/functions.php' => $add( 'child' ),
+			'themes/child/config/hooks.php' => $add( 'child' ),
 			'themes/base/theme.json'     => '{ "name": "Base", "slug": "base", "version": "1.0.0" }',
-			'themes/base/functions.php'  => $add( 'parent' ),
-			'functions.php'              => $add( 'site' ),
+			'themes/base/config/hooks.php'  => $add( 'parent' ),
+			'config/hooks.php'             => $add( 'site' ),
 		], [
 			'private' => false,
 			'theme'   => 'child',
@@ -157,21 +157,21 @@ class HooksTest extends TestCase
 		$app = $this->boot( $site );
 
 		$this->assertSame( [ 'parent', 'child', 'site' ], apply_filters( 'order', [] ) );
-		$this->assertCount( 3, $app->functionsFiles() );
+		$this->assertCount( 3, $app->hooksFiles() );
 		$this->assertSame( 1, did_action( 'app.booted' ) );
 	}
 
 	public function testAThemeDevelopedAsItsOwnSiteLoadsItsFileOnce(): void
 	{
 		$site = $this->makeSite( [
-			'functions.php' => "<?php\nadd_action( 'app.booted', function () { \$GLOBALS['novaris_test_loaded'] = ( \$GLOBALS['novaris_test_loaded'] ?? 0 ) + 1; } );\n",
+			'config/hooks.php' => "<?php\nadd_action( 'app.booted', function () { \$GLOBALS['novaris_test_loaded'] = ( \$GLOBALS['novaris_test_loaded'] ?? 0 ) + 1; } );\n",
 		] );
 
 		$GLOBALS['novaris_test_loaded'] = 0;
 
 		$app = $this->boot( $site );
 
-		$this->assertCount( 1, $app->functionsFiles() );
+		$this->assertCount( 1, $app->hooksFiles() );
 		$this->assertSame( 1, $GLOBALS['novaris_test_loaded'] );
 
 		unset( $GLOBALS['novaris_test_loaded'] );
@@ -180,7 +180,7 @@ class HooksTest extends TestCase
 	public function testResponseFilterRunsOnCachedPagesToo(): void
 	{
 		$site = $this->makeSite( [
-			'functions.php' => "<?php\nadd_filter( 'response', function ( \$response, \$request ) {\n\t\$response->headers->set( 'X-Path', \$request->getPathInfo() );\n\treturn \$response;\n} );\n",
+			'config/hooks.php' => "<?php\nadd_filter( 'response', function ( \$response, \$request ) {\n\t\$response->headers->set( 'X-Path', \$request->getPathInfo() );\n\treturn \$response;\n} );\n",
 		], [], [ 'global' => true, 'expires' => 0 ] );
 
 		// The first request caches the page; the second comes from the cache.
@@ -191,7 +191,7 @@ class HooksTest extends TestCase
 	public function testContentClassAndSearchFilters(): void
 	{
 		$site = $this->makeSite( [
-			'functions.php' => <<<'PHP'
+			'config/hooks.php' => <<<'PHP'
 			<?php
 			add_filter( 'entry.content', fn( $html, $entry ) => $html . '<p>Signed, ' . $entry->title() . '.</p>' );
 			add_filter( 'post.class', fn( $classes ) => [ ...$classes, 'custom' ] );
@@ -227,7 +227,7 @@ class HooksTest extends TestCase
 	public function testExportHooks(): void
 	{
 		$site = $this->makeSite( [
-			'functions.php' => <<<'PHP'
+			'config/hooks.php' => <<<'PHP'
 			<?php
 			add_action( 'export.before', function ( $exporter ) {
 				$GLOBALS['novaris_export_log'][] = 'before ' . basename( $exporter->path() );
@@ -263,10 +263,10 @@ class HooksTest extends TestCase
 		unset( $GLOBALS['novaris_export_log'] );
 	}
 
-	public function testChangingFunctionsFileClearsCachedPages(): void
+	public function testChangingAHooksFileClearsCachedPages(): void
 	{
 		$site = $this->makeSite( [
-			'functions.php' => "<?php\n",
+			'config/hooks.php' => "<?php\n",
 		], [], [ 'global' => true, 'expires' => 0 ] );
 
 		// Make every site file older than the cached page.
@@ -276,7 +276,7 @@ class HooksTest extends TestCase
 
 		$this->assertStringNotContainsString( 'Filtered', $this->get( $site, '/about' )->getContent() );
 
-		file_put_contents( "{$site}/functions.php", "<?php\nadd_filter( 'entry.content', fn( \$html ) => \$html . 'Filtered' );\n" );
+		file_put_contents( "{$site}/config/hooks.php", "<?php\nadd_filter( 'entry.content', fn( \$html ) => \$html . 'Filtered' );\n" );
 
 		$this->assertStringContainsString( 'Filtered', $this->get( $site, '/about' )->getContent() );
 	}
